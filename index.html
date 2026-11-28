@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1a10">
+  <title>MarketMatch: which market is cheaper?</title>
+
+  <!-- =====================================================
+       CSS: how the page LOOKS
+       Palette: deep market-green background, saffron gold accents
+       ===================================================== -->
+  <style>
+    :root {
+      --bg1: #0b1a10; --bg2: #11261a; --bg3: #183324;
+      --gold: #fbbf24; --amber: #f59e0b; --cream: #fffbea; --leaf: #86efac;
+      --text: #fffbea;
+      --muted: rgba(255, 251, 234, 0.66);
+      --faint: rgba(255, 251, 234, 0.42);
+      --line: rgba(253, 224, 138, 0.18);
+      --grad: linear-gradient(135deg, #fde68a, #fbbf24 55%, #f59e0b);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { background: var(--bg1); scroll-behavior: smooth; }
+    body {
+      margin: 0; min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 15px; letter-spacing: 0.01em; color: var(--text);
+      background: linear-gradient(170deg, var(--bg1) 0%, var(--bg2) 55%, var(--bg3) 100%);
+      padding-bottom: 150px; -webkit-font-smoothing: antialiased;
+    }
+    body::before, body::after { content: ""; position: fixed; border-radius: 50%; filter: blur(100px); z-index: -1; pointer-events: none; }
+    body::before { width: 340px; height: 340px; background: #f59e0b; opacity: 0.16; top: -110px; right: -90px; }
+    body::after  { width: 320px; height: 320px; background: #22c55e; opacity: 0.2; bottom: 60px; left: -100px; }
+    .wrap { max-width: 520px; margin: 0 auto; padding: 0 22px; }
+    .hide, [hidden] { display: none !important; }
+    .wrap > * + * { margin-top: 18px; }
+
+    /* ---------- Glass ---------- */
+    .glass {
+      background: linear-gradient(145deg, rgba(253, 224, 138, 0.1), rgba(253, 224, 138, 0.03));
+      border: 1px solid var(--line); border-radius: 26px;
+      -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 20px 44px rgba(0, 0, 0, 0.4);
+    }
+    .label { font-size: 11px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+    svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
+
+    header { padding: 28px 0 4px; }
+    h1 { margin: 0; font-size: 30px; font-weight: 200; letter-spacing: -0.01em; }
+    h1 b { font-weight: 600; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .sub { margin: 8px 0 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+
+    /* ---------- Badge, chips ---------- */
+    .badge {
+      width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center;
+      background: rgba(253, 224, 138, 0.12); border: 1px solid rgba(253, 224, 138, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    .chips { display: flex; gap: 10px; flex-wrap: wrap; padding: 2px 2px 8px; }
+    .chips.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .chips.scroll::-webkit-scrollbar { display: none; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 9px; height: 46px; padding: 0 18px 0 6px; border-radius: 999px; flex: none;
+      border: 1px solid var(--line);
+      background: linear-gradient(145deg, rgba(253, 224, 138, 0.15), rgba(253, 224, 138, 0.04));
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      color: var(--text); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 4px 0 rgba(0, 0, 0, 0.5), 0 10px 20px rgba(0, 0, 0, 0.28);
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .chip .badge { width: 32px; height: 32px; }
+    .chip:active { transform: translateY(3px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 1px 0 rgba(0, 0, 0, 0.5); }
+
+    /* ---------- Push buttons ---------- */
+    .push {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      height: 58px; padding: 0 26px 0 9px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.55); background: var(--grad);
+      color: #3a2a04; font: inherit; font-size: 15px; font-weight: 600; letter-spacing: 0.03em; cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 5px 0 #a8650a, 0 0 26px rgba(251, 191, 36, 0.45), 0 12px 22px rgba(0, 0, 0, 0.4);
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .push .badge { width: 40px; height: 40px; background: rgba(58, 42, 4, 0.12); border-color: rgba(58, 42, 4, 0.22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+    .push:active { transform: translateY(4px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 1px 0 #a8650a, 0 0 18px rgba(251, 191, 36, 0.45); }
+    .push.dark {
+      color: var(--text); border-color: var(--line);
+      background: linear-gradient(145deg, rgba(253, 224, 138, 0.16), rgba(253, 224, 138, 0.04));
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 5px 0 rgba(0, 0, 0, 0.55), 0 12px 22px rgba(0, 0, 0, 0.3);
+    }
+    .push.dark .badge { background: rgba(253, 224, 138, 0.12); border-color: rgba(253, 224, 138, 0.28); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+    .push.dark:active { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 0 rgba(0, 0, 0, 0.55); }
+    .push.block { width: 100%; }
+    .push.sm { height: 46px; font-size: 14px; padding: 0 20px 0 6px; }
+    .push.sm .badge { width: 34px; height: 34px; }
+    .dock { position: fixed; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 15; display: flex; justify-content: center; gap: 14px; padding: 0 22px; pointer-events: none; }
+    .dock .push { pointer-events: auto; height: 62px; }
+    .dock .push:first-child { flex: 1; max-width: 330px; }
+
+    /* ---------- Inputs ---------- */
+    .card { padding: 20px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 0 0 8px; font-weight: 500; }
+    .field {
+      width: 100%; height: 52px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line);
+      background: rgba(253, 224, 138, 0.07); color: var(--text); font: inherit; font-size: 16px; color-scheme: dark; min-width: 0;
+    }
+    .field::placeholder { color: var(--faint); }
+    .field:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.22); }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .money { position: relative; }
+    .money span { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--gold); font-size: 15px; pointer-events: none; }
+    .money .field { padding-left: 30px; }
+    .more { margin-top: 16px; border-radius: 18px; border: 1px solid var(--line); background: rgba(253, 224, 138, 0.04); }
+    .more summary { padding: 15px 16px; cursor: pointer; font-size: 14px; color: var(--muted); list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    .more summary::-webkit-details-marker { display: none; }
+    .more summary::after { content: "＋"; color: var(--gold); font-size: 18px; }
+    .more[open] summary::after { content: "−"; }
+    .more .inner { padding: 0 16px 16px; }
+
+    /* ---------- Result ---------- */
+    .hero { padding: 24px 22px 22px; position: relative; overflow: hidden; }
+    .hero::after { content: ""; position: absolute; right: -60px; top: -60px; width: 190px; height: 190px; border-radius: 50%; background: radial-gradient(circle, rgba(251, 191, 36, 0.28), transparent 70%); pointer-events: none; }
+    .hero-title { font-size: 28px; font-weight: 200; letter-spacing: -0.02em; margin: 14px 0 6px; line-height: 1.2; }
+    .hero-sub { color: var(--muted); font-size: 15px; line-height: 1.5; }
+    .hero-sub b { color: var(--gold); font-weight: 500; }
+    .cmp { margin-top: 22px; display: grid; gap: 18px; }
+    .cmp-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; font-size: 14px; }
+    .cmp-top .nm { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cmp-top b { font-weight: 500; font-size: 17px; font-variant-numeric: tabular-nums; }
+    .bbar { height: 12px; border-radius: 99px; background: rgba(253, 224, 138, 0.1); }
+    .bfill { height: 100%; width: 0; border-radius: 99px; background: rgba(255, 251, 234, 0.35); transition: width 0.9s cubic-bezier(0.3, 0.9, 0.3, 1), background 0.4s; }
+    .cmp-row.win .bfill { background: var(--grad); box-shadow: 0 0 16px rgba(251, 191, 36, 0.6); }
+    .cmp-row.win .cmp-top .nm { color: var(--gold); }
+
+    .best { padding: 18px 20px; display: flex; gap: 14px; align-items: flex-start; }
+    .best .t { font-weight: 500; font-size: 16px; }
+    .best .d { color: var(--muted); font-size: 14px; line-height: 1.5; margin-top: 4px; }
+    .best .badge { color: var(--gold); width: 40px; height: 40px; }
+
+    /* ---------- Item cards ---------- */
+    .rows > * + * { margin-top: 14px; }
+    .rowcard { padding: 16px; }
+    .rc-top { display: flex; gap: 10px; align-items: center; }
+    .rc-top .field { height: 48px; font-weight: 500; }
+    .x { width: 42px; height: 42px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: rgba(253, 224, 138, 0.06); color: var(--muted); cursor: pointer; display: grid; place-items: center; transition: transform 0.12s, background 0.2s, color 0.2s; }
+    .x svg.i { width: 15px; height: 15px; }
+    .x:active { transform: scale(0.88); }
+    .x:hover { background: var(--gold); color: #3a2a04; }
+    .rc-grid { display: grid; grid-template-columns: 112px 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .lbl { display: block; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .qty { display: flex; align-items: center; height: 52px; border-radius: 16px; border: 1px solid var(--line); background: rgba(253, 224, 138, 0.07); overflow: hidden; }
+    .qty button { width: 30px; height: 100%; border: none; background: none; color: var(--gold); font-size: 20px; cursor: pointer; padding: 0; }
+    .qty button:active { background: rgba(251, 191, 36, 0.2); }
+    .qty input { width: 100%; min-width: 0; border: none; background: none; color: var(--text); font: inherit; font-size: 16px; text-align: center; padding: 0; }
+    .qty input:focus { outline: none; }
+    .money.win .field { border-color: var(--leaf); background: rgba(134, 239, 172, 0.1); box-shadow: 0 0 16px rgba(134, 239, 172, 0.25); }
+    .money.win span { color: var(--leaf); }
+    .rbadge { margin-top: 12px; font-size: 13px; color: var(--faint); display: flex; align-items: center; gap: 8px; min-height: 20px; }
+    .rbadge.ok { color: var(--leaf); }
+    .rbadge.tie { color: var(--muted); }
+
+    .empty { text-align: center; color: var(--muted); padding: 36px 20px; line-height: 1.7; }
+    .empty .big { font-size: 40px; display: block; margin-bottom: 8px; }
+    .empty b { color: var(--text); font-weight: 500; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .title { margin: 0; font-size: 20px; font-weight: 300; }
+    .link { border: none; background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; padding: 8px 4px; }
+    .link:active { color: var(--gold); }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      position: fixed; left: 50%; top: 18px; z-index: 1000; transform: translate(-50%, -100px);
+      display: flex; align-items: center; gap: 14px; padding: 13px 20px; border-radius: 999px;
+      background: rgba(255, 251, 234, 0.97); color: #3a2a04; font-size: 14px; font-weight: 500;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5); transition: transform 0.3s cubic-bezier(0.2, 1.3, 0.4, 1); max-width: 92vw;
+    }
+    .toast.show { transform: translate(-50%, 0); }
+    .toast button { border: none; background: none; color: #a8650a; font: inherit; font-weight: 700; cursor: pointer; }
+
+    @keyframes pop { from { opacity: 0; transform: scale(0.96) translateY(10px); } to { opacity: 1; transform: none; } }
+    .rowcard { animation: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1); }
+    ::view-transition-group(*) { animation-duration: 0.4s; animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
+    @media (max-width: 380px) { .rc-grid { grid-template-columns: 100px 1fr 1fr; gap: 8px; } .hero-title { font-size: 24px; } }
+    @media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+  </style>
+</head>
+
+<body>
+  <!-- =====================================================
+       HTML: the STRUCTURE of the page
+       ===================================================== -->
+  <div class="wrap">
+    <header>
+      <h1>Market<b>Match</b></h1>
+      <p class="sub">Price the same list at two markets and see which one wins.</p>
+    </header>
+
+    <!-- The two markets -->
+    <section class="glass card">
+      <div class="two">
+        <div><label for="nameA">First market</label><input class="field" id="nameA" maxlength="24" placeholder="e.g. Mile 3"></div>
+        <div><label for="nameB">Second market</label><input class="field" id="nameB" maxlength="24" placeholder="e.g. Creek Road"></div>
+      </div>
+      <details class="more">
+        <summary>Transport or extra cost (optional)</summary>
+        <div class="inner">
+          <div class="two">
+            <div><label for="extraA" id="exLabelA">Getting there</label><div class="money"><span>₦</span><input class="field" id="extraA" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div></div>
+            <div><label for="extraB" id="exLabelB">Getting there</label><div class="money"><span>₦</span><input class="field" id="extraB" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div></div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- The result -->
+    <section class="glass hero">
+      <div class="label">The verdict</div>
+      <div class="hero-title" id="heroTitle">Add prices to compare</div>
+      <div class="hero-sub" id="heroSub">Enter the price of each item at both markets below.</div>
+      <div class="cmp">
+        <div class="cmp-row" id="cmpA"><div class="cmp-top"><span class="nm" id="cmpNameA"></span><b id="cmpAmtA">₦0</b></div><div class="bbar"><div class="bfill" id="fillA"></div></div></div>
+        <div class="cmp-row" id="cmpB"><div class="cmp-top"><span class="nm" id="cmpNameB"></span><b id="cmpAmtB">₦0</b></div><div class="bbar"><div class="bfill" id="fillB"></div></div></div>
+      </div>
+    </section>
+
+    <!-- Smart tip: split your shopping -->
+    <section class="glass best" id="best" hidden>
+      <span class="badge" id="bestIcon"></span>
+      <div><div class="t" id="bestTitle"></div><div class="d" id="bestText"></div></div>
+    </section>
+
+    <!-- The list -->
+    <div class="row-between"><h2 class="title">Your list</h2><button class="link" type="button" data-act="clear" id="clearBtn">Clear list</button></div>
+    <div class="rows" id="rows"></div>
+    <div class="chips scroll" id="quick"></div>
+  </div>
+
+  <div class="dock">
+    <button class="push" type="button" data-act="add"><span class="badge" id="addIcon"></span>Add item</button>
+    <button class="push dark" type="button" data-act="share"><span class="badge" id="shareIcon"></span>Share</button>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <!-- =====================================================
+       JavaScript: the BRAIN of the app
+       Today's big lesson: COMPARING VALUES.
+       Find calc(). It goes through your list, compares the two
+       prices on every row, and adds everything up.
+       ===================================================== -->
+  <script>
+    "use strict";
+
+    // ---------- 1. Helpers ----------
+    const $ = (id) => document.getElementById(id);
+    const sum = (list, pick = (x) => x) => list.reduce((t, x) => t + pick(x), 0);
+    const uid = () => "m" + (crypto.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
+    const clone = (o) => (typeof structuredClone === "function" ? structuredClone(o) : JSON.parse(JSON.stringify(o)));
+    const nf = new Intl.NumberFormat("en-NG", { maximumFractionDigits: 0 });
+    const naira = (n) => "₦" + nf.format(Math.round(n));
+    const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+    const ICONS = {
+      plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
+      send: '<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>', sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+      split: '<path d="M12 21v-8M12 13L6 5M12 13l6-8M3 5h6M15 5h6"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+      cart: '<path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>'
+    };
+    const icon = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] ?? ""}</svg>`;
+
+    // ---------- 2. Data and saving ----------
+    // state.items: [{ id, name, qty, pa (price at market A), pb (price at market B) }]
+    const KEY = "marketmatch_v1";
+    let state = { a: "", b: "", extraA: "", extraB: "", items: [] };
+    let undoSnap = null;
+
+    function load() {
+      try { state = { ...state, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { /* fresh start */ }
+      if (!Array.isArray(state.items)) state.items = [];
+    }
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { toast("Could not save on this device"); } }
+
+    function withTransition(change) {                       // MODERN JS: View Transitions API
+      if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
+      document.startViewTransition(change);
+    }
+    let toastTimer;
+    function toast(message, actionLabel, action) {
+      const t = $("toast");
+      t.replaceChildren(Object.assign(document.createElement("span"), { textContent: message }));
+      if (actionLabel) { const b = Object.assign(document.createElement("button"), { textContent: actionLabel }); b.onclick = action; t.append(b); }
+      t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 4500);
+    }
+
+    // Names fall back to "Market A / Market B" when left empty
+    const nameA = () => state.a.trim() || "Market A";
+    const nameB = () => state.b.trim() || "Market B";
+
+    // =====================================================
+    // 3. THE STAR FUNCTION: calc()
+    // For every row it works out the cost at each market, which one is
+    // cheaper and by how much. Then it adds up the totals.
+    // Rows missing a price are left out until you complete them.
+    // =====================================================
+    function calc() {
+      const rows = state.items.map((it) => {
+        const qty = Math.max(0, Number(it.qty) || 0), pa = Number(it.pa) || 0, pb = Number(it.pb) || 0;
+        const ready = qty > 0 && pa > 0 && pb > 0;
+        const ta = qty * pa, tb = qty * pb;                                 // cost of this row at each market
+        const cheaper = !ready ? null : ta < tb ? "a" : tb < ta ? "b" : "tie";   // THE COMPARISON
+        return { it, ready, ta, tb, cheaper, save: ready ? Math.abs(ta - tb) : 0 };
+      });
+      const ready = rows.filter((r) => r.ready);
+      const extraA = Math.max(0, Number(state.extraA) || 0), extraB = Math.max(0, Number(state.extraB) || 0);
+      const fullA = sum(ready, (r) => r.ta) + extraA, fullB = sum(ready, (r) => r.tb) + extraB;
+      const winner = !ready.length ? null : fullA < fullB ? "a" : fullB < fullA ? "b" : "tie";
+
+      // "Best of both": buy every item where it is cheapest. Does splitting really pay off,
+      // after you count the extra trip?
+      const usesA = ready.some((r) => r.cheaper === "a"), usesB = ready.some((r) => r.cheaper === "b");
+      let bestExtra = (usesA ? extraA : 0) + (usesB ? extraB : 0);
+      if (ready.length && !usesA && !usesB) bestExtra = Math.min(extraA, extraB);      // everything tied
+      const bestTotal = sum(ready, (r) => Math.min(r.ta, r.tb)) + bestExtra;
+      const single = Math.min(fullA, fullB);
+      return {
+        rows, readyCount: ready.length, total: rows.length, extraA, extraB, fullA, fullB, winner,
+        diff: Math.abs(fullA - fullB), pct: Math.max(fullA, fullB) ? (Math.abs(fullA - fullB) / Math.max(fullA, fullB)) * 100 : 0,
+        usesA, usesB, bestTotal, splitSave: ready.length ? single - bestTotal : 0,
+        countA: ready.filter((r) => r.cheaper === "a").length, countB: ready.filter((r) => r.cheaper === "b").length
+      };
+    }
+
+    // ---------- 4. Drawing ----------
+    // The result area is updated in place (not rebuilt) so typing never loses focus.
+    function updateResults() {
+      const c = calc(), A = nameA(), B = nameB();
+      $("cmpNameA").textContent = A; $("cmpNameB").textContent = B;
+      $("cmpAmtA").textContent = naira(c.fullA); $("cmpAmtB").textContent = naira(c.fullB);
+      $("exLabelA").textContent = "Getting to " + A; $("exLabelB").textContent = "Getting to " + B;
+
+      const max = Math.max(c.fullA, c.fullB, 1);
+      $("fillA").style.width = (c.fullA / max) * 100 + "%"; $("fillB").style.width = (c.fullB / max) * 100 + "%";
+      $("cmpA").classList.toggle("win", c.winner === "a"); $("cmpB").classList.toggle("win", c.winner === "b");
+
+      if (!c.readyCount) {
+        $("heroTitle").textContent = state.items.length ? "Almost there" : "Add prices to compare";
+        $("heroSub").textContent = state.items.length ? "Fill in the quantity and both prices on at least one item." : "Enter the price of each item at both markets below.";
+      } else if (c.winner === "tie") {
+        $("heroTitle").textContent = "It is a tie"; $("heroSub").textContent = "Both markets cost the same for this list.";
+      } else {
+        const win = c.winner === "a" ? A : B;
+        $("heroTitle").textContent = `${win} is cheaper`;
+        $("heroSub").innerHTML = `You save <b>${naira(c.diff)}</b> (${c.pct.toFixed(c.pct < 10 ? 1 : 0)}%) on ${plural(c.readyCount, "item")}${c.readyCount < c.total ? `. ${plural(c.total - c.readyCount, "item")} still need prices` : ""}.`;
+      }
+
+      // The smart "split your shopping" tip
+      const best = $("best");
+      if (c.readyCount >= 2 && c.winner) {
+        best.hidden = false;
+        $("bestIcon").innerHTML = icon(c.splitSave > 0 ? "split" : "check");
+        if (c.splitSave > 0) {
+          $("bestTitle").textContent = `Split your shopping and save ${naira(c.splitSave)} more`;
+          $("bestText").textContent = `Buy ${plural(c.countA, "item")} at ${A} and ${plural(c.countB, "item")} at ${B}. Your total comes to ${naira(c.bestTotal)}.`;
+        } else {
+          $("bestTitle").textContent = "One market is enough";
+          $("bestText").textContent = "Splitting would not save you more, once the extra trip is counted.";
+        }
+      } else best.hidden = true;
+
+      c.rows.forEach((r) => updateRow(r, A, B));
+      $("clearBtn").hidden = !state.items.length;
+      save();
+    }
+
+    // Updates one row's highlight and message without redrawing it
+    function updateRow(r, A, B) {
+      const card = document.querySelector(`[data-id="${r.it.id}"]`);
+      if (!card) return;
+      card.querySelector(".lbl-a").textContent = A; card.querySelector(".lbl-b").textContent = B;
+      card.querySelector(".mA").classList.toggle("win", r.cheaper === "a");
+      card.querySelector(".mB").classList.toggle("win", r.cheaper === "b");
+      const msg = card.querySelector(".rbadge");
+      msg.className = "rbadge" + (r.cheaper === "tie" ? " tie" : r.cheaper ? " ok" : "");
+      msg.textContent = !r.ready ? "Add the quantity and both prices to compare"
+        : r.cheaper === "tie" ? "Same price at both markets"
+        : `Cheaper at ${r.cheaper === "a" ? A : B} · you save ${naira(r.save)}`;
+    }
+
+    const rowHTML = (it) => `
+      <div class="glass rowcard" data-id="${it.id}">
+        <div class="rc-top"><input class="field" data-f="name" maxlength="30" placeholder="Item (for example: Rice)" value="${escAttr(it.name)}"><button class="x" type="button" data-act="del" aria-label="Remove item">${icon("x")}</button></div>
+        <div class="rc-grid">
+          <div><span class="lbl">Qty</span><div class="qty"><button type="button" data-act="dec">−</button><input data-f="qty" type="number" inputmode="decimal" min="0" step="any" value="${escAttr(it.qty)}"><button type="button" data-act="inc">+</button></div></div>
+          <div><span class="lbl lbl-a"></span><div class="money mA"><span>₦</span><input class="field" data-f="pa" type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="${escAttr(it.pa)}"></div></div>
+          <div><span class="lbl lbl-b"></span><div class="money mB"><span>₦</span><input class="field" data-f="pb" type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="${escAttr(it.pb)}"></div></div>
+        </div>
+        <div class="rbadge"></div>
+      </div>`;
+    const escAttr = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function renderRows() {
+      $("rows").innerHTML = state.items.length ? state.items.map(rowHTML).join("") :
+        `<div class="glass empty"><span class="big">🛒</span><b>Your list is empty.</b><br>Add the things you plan to buy, then type their price at each market.<br><br>
+          <button class="push dark" type="button" data-act="sample"><span class="badge">${icon("sparkle")}</span>Try a sample list</button></div>`;
+      updateResults();
+    }
+    const QUICK = ["Rice", "Garri", "Beans", "Tomatoes", "Palm oil", "Eggs", "Bread", "Yam"];
+    function drawQuick() {
+      $("quick").innerHTML = QUICK.map((q) => `<button class="chip" type="button" data-act="quick" data-name="${q}"><span class="badge">${icon("plus")}</span>${q}</button>`).join("");
+    }
+
+    // ---------- 5. Changing the list ----------
+    function snapshot() { undoSnap = clone(state); }
+    function undo() { if (!undoSnap) return; state = undoSnap; undoSnap = null; $("nameA").value = state.a; $("nameB").value = state.b; $("extraA").value = state.extraA; $("extraB").value = state.extraB; withTransition(renderRows); toast("Undone"); }
+
+    function addItem(name = "", focus = "name") {
+      const it = { id: uid(), name, qty: 1, pa: "", pb: "" };
+      state.items.push(it);
+      renderRows();
+      const card = document.querySelector(`[data-id="${it.id}"]`);
+      card?.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => card?.querySelector(`[data-f="${focus}"]`)?.focus({ preventScroll: true }), 350);
+    }
+
+    // ---------- 6. Events ----------
+    // Typing in any row: one listener on the parent catches every input (event delegation)
+    $("rows").addEventListener("input", (e) => {
+      const card = e.target.closest("[data-id]"), f = e.target.dataset.f;
+      if (!card || !f) return;
+      state.items.find((i) => i.id === card.dataset.id)[f] = e.target.value;
+      updateResults();
+    });
+    $("nameA").addEventListener("input", (e) => { state.a = e.target.value; updateResults(); });
+    $("nameB").addEventListener("input", (e) => { state.b = e.target.value; updateResults(); });
+    $("extraA").addEventListener("input", (e) => { state.extraA = e.target.value; updateResults(); });
+    $("extraB").addEventListener("input", (e) => { state.extraB = e.target.value; updateResults(); });
+
+    const ACTIONS = {
+      add: () => addItem(),
+      quick: (el) => addItem(el.dataset.name, "pa"),
+      inc: (el) => stepQty(el, 1),
+      dec: (el) => stepQty(el, -1),
+      del: (el) => {
+        const id = el.closest("[data-id]").dataset.id;
+        snapshot();
+        state.items = state.items.filter((i) => i.id !== id);
+        withTransition(renderRows);
+        toast("Item removed", "Undo", undo);
+      },
+      clear: () => {
+        if (!state.items.length) return;
+        snapshot(); state.items = [];
+        withTransition(renderRows);
+        toast("List cleared", "Undo", undo);
+      },
+      share: async () => {
+        const c = calc();
+        if (!c.readyCount) return toast("Add some prices first");
+        const text = summaryText(c);
+        if (navigator.share) { try { await navigator.share({ text }); return; } catch { /* cancelled */ } }
+        window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+      },
+      sample: () => {
+        state.a = state.a || "Mile 3"; state.b = state.b || "Creek Road";
+        $("nameA").value = state.a; $("nameB").value = state.b;
+        // Made-up example prices, just to show how the app works: [name, qty, price A, price B]
+        [["Rice (1 bag)", 1, 78000, 74500], ["Garri (1 congo)", 4, 1700, 1850], ["Beans (1 congo)", 3, 2300, 2150],
+         ["Palm oil (1 litre)", 2, 2800, 3100], ["Tomatoes (basket)", 1, 21000, 19500], ["Eggs (crate)", 2, 4800, 4800]]
+          .forEach(([name, qty, pa, pb]) => state.items.push({ id: uid(), name, qty, pa, pb }));
+        renderRows();
+        toast("Sample list added");
+      }
+    };
+    function stepQty(el, d) {
+      const card = el.closest("[data-id]"), it = state.items.find((i) => i.id === card.dataset.id);
+      it.qty = Math.max(0, Math.round(((Number(it.qty) || 0) + d) * 100) / 100);
+      card.querySelector('[data-f="qty"]').value = it.qty;
+      updateResults();
+    }
+    document.addEventListener("click", (e) => { const el = e.target.closest("[data-act]"); if (el) ACTIONS[el.dataset.act]?.(el); });
+
+    function summaryText(c) {
+      const A = nameA(), B = nameB();
+      const lines = c.rows.filter((r) => r.ready).map((r) => `- ${r.it.name || "Item"} x${r.it.qty}: ${A} ${naira(r.ta)} | ${B} ${naira(r.tb)}`);
+      const verdict = c.winner === "tie" ? "Both cost the same." : `${c.winner === "a" ? A : B} is cheaper by ${naira(c.diff)} (${c.pct.toFixed(0)}%).`;
+      return `MarketMatch\n\n${lines.join("\n")}\n\n${A} total: ${naira(c.fullA)}\n${B} total: ${naira(c.fullB)}\n${verdict}` +
+        (c.splitSave > 0 ? `\nSplit your shopping to save ${naira(c.splitSave)} more.` : "");
+    }
+
+    // ---------- 7. Start ----------
+    $("addIcon").innerHTML = icon("plus");
+    $("shareIcon").innerHTML = icon("send");
+    load();
+    $("nameA").value = state.a; $("nameB").value = state.b; $("extraA").value = state.extraA; $("extraB").value = state.extraB;
+    drawQuick();
+    renderRows();
+  </script>
+</body>
+</html>
